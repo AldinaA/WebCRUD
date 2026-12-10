@@ -1,0 +1,7 @@
+{
+  "name": "webcrud",
+  "private": true,
+  "scripts": {
+    "start": "node --experimental-sqlite server.js"
+  }
+}

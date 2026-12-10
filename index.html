@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Filijale — Vanila JS</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 750px; margin: 30px auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    input, button { padding: 6px 10px; margin: 4px 2px; }
+  </style>
+</head>
+<body>
+  <h2>Filijale</h2>
+
+  <div>
+    <input id="pretraga" type="text" placeholder="Pretraži..." />
+    <button onclick="ucitaj()">Traži</button>
+    <button onclick="resetPretragu()">Sve</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Naziv</th>
+        <th>Adresa</th>
+        <th>Akcije</th>
+      </tr>
+    </thead>
+    <tbody id="tabela"></tbody>
+  </table>
+
+  <h3 id="naslov">Dodaj filijalu</h3>
+  <input id="idFil" type="hidden" />
+  <input id="naziv" type="text" placeholder="Naziv" />
+  <input id="adresa" type="text" placeholder="Adresa" />
+  <button onclick="sacuvaj()">Sačuvaj</button>
+  <button onclick="ocistiFormu()">Otkaži</button>
+
+  <script>
+    async function ucitaj() {
+      const q = document.getElementById('pretraga').value.trim();
+      const url = q ? `/api/filijale?q=${encodeURIComponent(q)}` : '/api/filijale';
+      const res = await fetch(url);
+      const redovi = await res.json();
+
+      const tbody = document.getElementById('tabela');
+      tbody.innerHTML = '';
+
+      for (const r of redovi) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.IdFil}</td>
+          <td>${r.Naziv ?? ''}</td>
+          <td>${r.Adresa ?? ''}</td>
+          <td>
+            <button onclick="popuniIzmenu(${r.IdFil}, '${esc(r.Naziv)}', '${esc(r.Adresa)}')">Izmeni</button>
+            <button onclick="obrisi(${r.IdFil})">Obriši</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function popuniIzmenu(id, naziv, adresa) {
+      document.getElementById('idFil').value = id;
+      document.getElementById('naziv').value = naziv || '';
+      document.getElementById('adresa').value = adresa || '';
+      document.getElementById('naslov').textContent = `Izmena filijale #${id}`;
+    }
+
+    function ocistiFormu() {
+      document.getElementById('idFil').value = '';
+      document.getElementById('naziv').value = '';
+      document.getElementById('adresa').value = '';
+      document.getElementById('naslov').textContent = 'Dodaj filijalu';
+    }
+
+    async function sacuvaj() {
+      const id = document.getElementById('idFil').value;
+      const podaci = {
+        Naziv: document.getElementById('naziv').value,
+        Adresa: document.getElementById('adresa').value
+      };
+
+      const res = await fetch(id ? `/api/filijale/${id}` : '/api/filijale', {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(podaci)
+      });
+
+      const rezultat = await res.json();
+      if (!res.ok) return alert(rezultat.greska || 'Greška');
+
+      ocistiFormu();
+      ucitaj();
+    }
+
+    async function obrisi(id) {
+      if (!confirm('Obrisati filijalu?')) return;
+      const res = await fetch(`/api/filijale/${id}`, { method: 'DELETE' });
+      const rezultat = await res.json();
+      if (!res.ok) return alert(rezultat.greska || 'Greška');
+      ucitaj();
+    }
+
+    function resetPretragu() {
+      document.getElementById('pretraga').value = '';
+      ucitaj();
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    ucitaj();
+  </script>
+</body>
+</html>
